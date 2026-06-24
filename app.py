@@ -1,50 +1,38 @@
 import streamlit as st
+from tensorflow.keras.models import load_model
+from tensorflow.keras.preprocessing import image
+from PIL import Image
+import numpy as np
 
-st.set_page_config(page_title="AI Plant Disease Detection")
+# Load model
+model = load_model("model/plant_model.h5")
 
-st.title("🌱 AI Plant Disease Detection System")
+classes = [
+    "Healthy",
+    "Tomato_Early_Blight",
+    "Tomato_Late_Blight"
+]
 
-plant = st.selectbox(
-    "Select Plant",
-    ["Tomato", "Potato", "Rice", "Cotton"]
+st.title("🌿 Plant Disease Detection")
+
+uploaded_file = st.file_uploader(
+    "Upload Plant Leaf Image",
+    type=["jpg", "jpeg", "png"]
 )
 
-symptoms = st.text_area(
-    "Enter Symptoms (Example: yellow leaves, brown spots)"
-)
+if uploaded_file is not None:
 
-if st.button("Detect Disease"):
+    img = Image.open(uploaded_file)
+    st.image(img, caption="Uploaded Image", use_container_width=True)
 
-    st.subheader("Detection Result")
+    img = img.resize((128, 128))
+    img_array = np.array(img) / 255.0
+    img_array = np.expand_dims(img_array, axis=0)
 
-    symptoms = symptoms.lower()
+    prediction = model.predict(img_array)
 
-    if "yellow" in symptoms:
-        disease = "Leaf Yellowing Disease"
-        solution = "Use nitrogen-rich fertilizer and proper irrigation."
+    class_name = classes[np.argmax(prediction)]
+    confidence = np.max(prediction) * 100
 
-    elif "brown" in symptoms:
-        disease = "Leaf Spot Disease"
-        solution = "Apply recommended fungicide."
-
-    elif "dry" in symptoms:
-        disease = "Wilt Disease"
-        solution = "Maintain soil moisture and remove infected plants."
-
-    else:
-        disease = "Healthy Plant"
-        solution = "Continue regular monitoring."
-
-    st.success(f"Disease Detected: {disease}")
-
-    st.subheader("Recommended Solution")
-    st.write(solution)
-
-    st.subheader("Prevention Tips")
-    st.write("• Monitor plants regularly")
-    st.write("• Use quality seeds")
-    st.write("• Maintain proper irrigation")
-    st.write("• Apply fertilizers as recommended")
-
-st.markdown("---")
-st.caption("Developed using Python & Streamlit")
+    st.success(f"Disease: {class_name}")
+    st.info(f"Confidence: {confidence:.2f}%")
